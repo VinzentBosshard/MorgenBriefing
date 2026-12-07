@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Morgenbriefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:opsz,wght@6..72,500;6..72,700&family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: ruhig, sachlich, wie eine gute Tageszeitung
+   IDEA: eine Morgenzeitung mit sechs Seiten zum Durchblättern
+   PICTURE: der Zeitungskopf mit Datum, darunter die Seitenleiste und die aktuelle Seite
+   COLOUR and TYPE: weisses Papier, schwarze Druckfarbe, Schweizer Rot als Akzent; Newsreader + Public Sans
+   LAYOUT: Kopf, Seitenreiter, eine Seite pro Rubrik, unten Zurück/Weiter */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#121212);--ink:light-dark(#141414,#ececec);--mut:light-dark(#5c5c5c,#a3a3a3);--rule:light-dark(#141414,#ececec);--soft:light-dark(#f3f1ee,#1d1d1d);--red:light-dark(#d52b1e,#ff5a4c);--ok:light-dark(#1f7a3d,#5fd18a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Public Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Newsreader,Georgia,serif;line-height:1.1;text-wrap:balance;margin:0}
+a{color:inherit;text-decoration-color:var(--red);text-underline-offset:3px}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,16px)}
+.kick{font-size:13px;font-weight:700;color:var(--red);margin:0 0 6px}
+.mut{color:var(--mut);font-size:14px}
+button,select{font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1.5px solid var(--rule);border-radius:4px;min-height:44px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.35;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.mast{padding:22px 0 14px;border-bottom:5px double var(--rule)}
+.mast .top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;font-size:14px;color:var(--mut)}
+.mast h1{font-size:clamp(40px,8vw,84px);font-weight:700;letter-spacing:-.02em;margin:8px 0 2px;text-align:center}
+#date{text-align:center;font-family:Newsreader,serif;font-size:19px;margin:0}
+.dl{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;align-items:center;margin-top:10px}
+.dl select{min-width:210px}
+.tabs{display:flex;gap:4px;overflow-x:auto;border-bottom:1px solid var(--rule);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;padding:12px 14px;text-decoration:none;font-weight:600;font-size:15px;color:var(--mut);border-bottom:3px solid transparent;min-height:44px}
+.tabs a b{color:var(--red);margin-right:6px}
+.tabs a[aria-current=page]{color:var(--ink);border-bottom-color:var(--red)}
+.tabs{position:sticky;top:0;background:var(--bg);z-index:5}
+html{scroll-padding-top:64px}
+</style>
+<header class="wrap mast">
+  <div class="top"><span>Tägliche Ausgabe für Vinzent</span><span id="status">Lade Ausgaben …</span></div>
+  <h1>Morgenbriefing</h1>
+  <p id="date">&nbsp;</p>
+  <div class="dl">
+    <button id="prev" aria-label="Ältere Ausgabe">← Älter</button>
+    <select id="pick" aria-label="Ausgabe wählen"></select>
+    <button id="next" aria-label="Neuere Ausgabe">Neuer →</button>
+  </div>
+</header>
+<nav class="wrap tabs" id="tabs" aria-label="Seiten"></nav>
+
+<style>
+.page{padding:clamp(28px,4vw,52px) 0 clamp(20px,3vw,36px);border-bottom:5px double var(--rule)}
+.page:last-child{border-bottom:0}
+.pno{font-size:13px;font-weight:700;color:var(--mut);margin:0 0 4px}
+.lead strong,.ov strong{font-weight:700;background:linear-gradient(transparent 62%,color-mix(in srgb,var(--red) 22%,transparent) 0)}
+.ph{font-size:clamp(30px,4vw,44px);margin-bottom:18px}
+.lead{font-family:Newsreader,serif;font-size:clamp(19px,2.2vw,22px);line-height:1.55;margin:0 0 8px}
+.front-h{font-size:clamp(34px,5vw,56px);margin-bottom:14px}
+.blk{margin-top:34px;padding-top:18px;border-top:1px solid var(--rule)}
+.blk h3{font-size:24px;margin-bottom:12px}
+.toc{list-style:none;margin:0;padding:0;display:grid;gap:2px}
+.toc a{display:grid;grid-template-columns:2.2em minmax(0,1fr);gap:4px 10px;padding:12px 0;text-decoration:none;border-bottom:1px solid var(--soft)}
+.toc a:hover strong{text-decoration:underline;text-decoration-color:var(--red)}
+.toc .n{font-family:Newsreader,serif;font-size:24px;font-weight:700;color:var(--red);line-height:1.1}
+.toc strong{display:block}
+.toc span{color:var(--mut);font-size:15px}
+.toc .sub{display:block;margin-top:4px;padding-left:10px;border-left:2px solid var(--soft)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:32px}
+.ev{list-style:none;margin:0;padding:0}
+.ev li{padding:12px 0;border-bottom:1px solid var(--soft)}
+.ev time{display:block;font-size:13px;font-weight:700;color:var(--red);margin-bottom:2px}
+.ev p{margin:2px 0 0;font-size:15px;color:var(--mut)}
+.ov p{margin:0 0 14px;font-family:Newsreader,serif;font-size:18px;line-height:1.6}
+.ov{columns:2 320px;column-gap:40px}
+.ov p{break-inside:avoid-column}
+.feat{background:var(--soft);padding:clamp(20px,3vw,32px);border-top:5px solid var(--red);margin-bottom:28px}
+.feat h3{font-size:clamp(28px,3.6vw,40px);margin:4px 0 12px}
+.feat .why{font-weight:600;margin:0 0 12px}
+.feat p{font-family:Newsreader,serif;font-size:19px;margin:0 0 10px}
+.arts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px}
+.art{border-top:2px solid var(--rule);padding-top:12px}
+.art h3{font-size:23px;margin:2px 0 10px}
+.art p{margin:0 0 10px}
+.upd{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:20px}
+.card{background:var(--soft);padding:20px 22px;border-top:4px solid var(--ink)}
+.card h3{font-size:24px;margin-bottom:10px}
+.card p{margin:0 0 10px}
+.card ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+.eco{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);gap:32px}
+.eco h3{font-size:clamp(26px,3vw,34px)}
+.eco p{margin:0 0 12px}
+@media(max-width:760px){.eco{grid-template-columns:minmax(0,1fr);gap:12px}}
+.empty{padding:60px 0;text-align:center}
+.empty h2{font-size:34px;margin-bottom:10px}
+.pager{display:flex;justify-content:space-between;gap:10px;padding:24px 0 8px;border-top:1px solid var(--rule);margin-top:30px}
+.pager button{max-width:48%}
+</style>
+
+<style>
+.quiz{display:grid;gap:18px}
+.q{border:1.5px solid var(--rule);border-radius:6px;padding:18px 20px}
+.q h3{font-size:19px;margin-bottom:12px;font-family:"Public Sans",sans-serif;font-weight:700;line-height:1.35}
+.opts{display:grid;gap:8px}
+.opts button{text-align:left;padding:10px 14px;border-width:1px;line-height:1.4}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 14%,var(--bg));font-weight:600}
+.opts button.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 12%,var(--bg))}
+.opts button:disabled{opacity:1}
+.ex{margin:10px 0 0;font-size:15px;color:var(--mut)}
+.score{font-family:Newsreader,serif;font-size:26px;margin:0 0 14px}
+.score b{color:var(--red)}
+.gate{max-width:420px;margin:56px auto;display:grid;gap:12px}
+.gate h2{font-size:34px}
+.gate input{font:inherit;font-size:16px;min-height:48px;padding:0 14px;border:1.5px solid var(--rule);border-radius:4px;background:var(--bg);color:var(--ink)}
+.gate button{background:var(--ink);color:var(--bg);font-weight:700}
+footer{padding:24px 0 44px;border-top:5px double var(--rule);margin-top:10px}
+</style>
+
+<main id="issue" class="wrap"></main>
+<footer class="wrap mut">Jeden Morgen neu zusammengestellt von Claude. Die Inhalte sind verschlüsselt gespeichert. Zusammenfassungen können Fehler enthalten, die Links führen zu den Originalartikeln.</footer>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const url=u=>typeof u==='string'&&u.startsWith('https://')?u:'';
+const link=(t,u)=>url(u)?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`:esc(t);
+const bold=s=>esc(s).replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
+const paras=t=>(Array.isArray(t)?t:String(t??'').split(/\n\s*\n/)).filter(Boolean).map(p=>`<p>${bold(p)}</p>`).join('');
+const fmtDate=d=>{try{const [y,m,dd]=d.split('-').map(Number);return new Date(y,m-1,dd).toLocaleDateString('de-CH',{weekday:'long',day:'numeric',month:'long',year:'numeric'})}catch(e){return d}};
+const CAT=[['ukraine','Ukraine-Konflikt'],['de_wirtschaft','Deutsche Wirtschaft'],['de_politik','Deutsche Politik'],['ch_politik','Schweizer Politik']];
+const PAGES=[['titelseite','Titelseite'],['ueberblick','Überblick'],['artikel','Artikel'],['updates','Updates'],['oekonomie','Ökonomie'],['quiz','Quiz']];
+let issues=[],cur=0,answers={},page='titelseite';
+
+const pageFromHash=()=>{const h=location.hash.slice(1);return PAGES.some(p=>p[0]===h)?h:'titelseite'};
+function go(p){const el=document.getElementById(p);if(el)el.scrollIntoView({block:'start'})}
+function mark(p){page=p;document.querySelectorAll('#tabs a').forEach(a=>{const on=a.getAttribute('href')==='#'+p;if(on){a.setAttribute('aria-current','page');const n=$('#tabs');const l=a.offsetLeft-n.offsetLeft;if(l<n.scrollLeft||l+a.offsetWidth>n.scrollLeft+n.clientWidth)n.scrollLeft=Math.max(0,l-16)}else a.removeAttribute('aria-current')})}
+const io=new IntersectionObserver(es=>{const v=es.filter(e=>e.isIntersecting).sort((a,b)=>a.boundingClientRect.top-b.boundingClientRect.top)[0];if(v)mark(v.target.id)},{rootMargin:'-70px 0px -60% 0px'});
+
+function front(d){
+  const f=d.front||{};
+  const arts=d.top_articles||[];
+  const toc=[
+    ['ueberblick','Überblick',d.overview_teaser||d.headline||''],
+    ['artikel','Die wichtigsten Artikel',arts.map(a=>`<span class="sub">${esc(a.title)}: ${esc(a.teaser||'')}</span>`).join(''),true],
+    ['updates','Updates',CAT.map(([k,l])=>{const c=(d.updates||{})[k];return c?`<span class="sub"><b>${esc(l)}:</b> ${esc(c.teaser||'')}</span>`:''}).join(''),true],
+    ['oekonomie','Ökonomie',`${esc((d.economics||{}).title||'')}${(d.economics||{}).teaser?': '+esc(d.economics.teaser):''}`,true],
+    ['quiz','Quiz',`${(d.quiz||[]).length} Fragen zur heutigen Ausgabe`,true]
+  ];
+  const tocHtml=toc.map(([id,t,s,raw],i)=>`<li><a href="#${id}"><span class="n">${i+2}</span><span><strong>${esc(t)}</strong><span>${raw?s:esc(s)}</span></span></a></li>`).join('');
+  const ev=(list)=>(list||[]).map(e=>`<li><time>${esc(e.time)}</time><div><strong>${link(e.title,e.url)}</strong>${e.place?` <span class="mut">· ${esc(e.place)}</span>`:''}<p>${esc(e.description)}</p></div></li>`).join('');
+  return `<p class="kick">Was gestern die Schlagzeilen bestimmte</p>
+  <h2 class="front-h">${esc(f.title||d.headline||'')}</h2>
+  <div class="lead">${paras(f.summary)}</div>
+  <div class="blk"><h3>Inhalt</h3><ol class="toc">${tocHtml}</ol></div>
+  <div class="blk two">
+    <div><h3>Heute wichtig</h3><ul class="ev">${ev(d.today)||'<li class="mut">Keine Einträge</li>'}</ul></div>
+    <div><h3>Heute in Bern</h3><ul class="ev">${ev(d.bern_events)||'<li class="mut">Keine Einträge</li>'}</ul></div>
+  </div>`;
+}
+function overview(d){return `<p class="kick">Allgemeine Nachrichten</p><h2 class="ph">${esc(d.headline||'Überblick')}</h2><div class="ov">${paras(d.overview)}</div>`}
+function articles(d){
+  const a=d.top_articles||[];const fi=Math.max(0,a.findIndex(x=>x.featured));
+  const f=a[fi];const rest=a.filter((_,i)=>i!==fi);
+  const one=x=>`<article class="art"><p class="kick">${esc(x.source)}</p><h3>${link(x.title,x.url)}</h3>${paras(x.summary)}</article>`;
+  return `<h2 class="ph">Die wichtigsten Artikel</h2>${f?`<article class="feat"><p class="kick">Unbedingt lesen · ${esc(f.source)}</p><h3>${link(f.title,f.url)}</h3>${f.why?`<p class="why">${esc(f.why)}</p>`:''}${paras(f.summary)}</article>`:''}<div class="arts">${rest.map(one).join('')}</div>`;
+}
+function updates(d){
+  return `<h2 class="ph">Updates</h2><div class="upd">${CAT.map(([k,lab])=>{const c=(d.updates||{})[k];if(!c)return'';const ls=(c.links||[]).map(l=>`<li>${link(l.title,l.url)} <span class="mut">(${esc(l.source)})</span></li>`).join('');return`<div class="card"><h3>${esc(lab)}</h3>${paras(c.summary)}${ls?`<ul>${ls}</ul>`:''}</div>`}).join('')}</div>`;
+}
+function eco(d){const e=d.economics||{};if(!e.title)return '<p class="mut">Heute kein Beitrag.</p>';return `<h2 class="ph">Ökonomie</h2><div class="eco"><div><p class="kick">${esc(e.type||'Studie')}</p><h3>${link(e.title,e.url)}</h3><p class="mut">${esc(e.authors)}${e.source?' · '+esc(e.source):''}</p></div><div>${paras(e.summary)}</div></div>`}
+function quiz(d){
+  const q=d.quiz||[];const a=answers[d.date]||{};
+  const done=Object.keys(a).length,right=Object.entries(a).filter(([i,v])=>q[i]&&v===q[i].answer).length;
+  return `<h2 class="ph">Quiz</h2><p class="score">${done?`<b>${right}</b> von ${done} richtig`:`${q.length} Fragen zur heutigen Ausgabe`}</p><div class="quiz">${q.map((x,i)=>{const pick=a[i];const has=pick!==undefined;return`<div class="q">${x.repeat?`<p class="kick">Wiederholung${x.from?' aus der Ausgabe vom '+esc(fmtDate(x.from)):''}</p>`:''}<h3>${i+1}. ${esc(x.question)}</h3><div class="opts">${(x.options||[]).map((o,j)=>`<button data-q="${i}" data-o="${j}" ${has?'disabled':''} class="${has&&j===x.answer?'right':''}${has&&j===pick&&j!==x.answer?' wrong':''}">${esc(o)}</button>`).join('')}</div>${has?`<p class="ex">${esc(x.explanation)}</p>`:''}</div>`}).join('')}</div>`;
+}
+const R={titelseite:front,ueberblick:overview,artikel:articles,updates:updates,oekonomie:eco,quiz:quiz};
+
+function render(){
+  $('#tabs').innerHTML=PAGES.map(([id,l],i)=>`<a href="#${id}" ${id===page?'aria-current="page"':''}><b>${i+1}</b>${esc(l)}</a>`).join('');
+  const main=$('#issue');
+  if(!issues.length){main.innerHTML=`<div class="empty"><h2>Noch keine Ausgabe</h2><p class="mut">Die erste Ausgabe erscheint am nächsten Morgen.</p></div>`;$('#date').textContent='';return}
+  const d=issues[cur];
+  $('#date').textContent=fmtDate(d.date);$('#pick').value=String(cur);
+  $('#prev').disabled=cur>=issues.length-1;$('#next').disabled=cur<=0;
+  if(d._pending){main.innerHTML=`<div class="empty"><p class="mut">${d._error?'Diese Ausgabe konnte nicht geladen werden.':'Lade Ausgabe …'}</p></div>`;if(!d._error)load(cur);return}
+  main.innerHTML=PAGES.map(([id,l],i)=>`<section class="page" id="${id}"><p class="pno">Seite ${i+1} von ${PAGES.length}</p>${R[id](d)}</section>`).join('');
+  io.disconnect();document.querySelectorAll('section.page').forEach(s=>io.observe(s));
+}
+
+$('#issue').addEventListener('click',ev=>{
+  const b=ev.target.closest('button[data-q]');if(!b)return;
+  const d=issues[cur];(answers[d.date]=answers[d.date]||{})[b.dataset.q]=Number(b.dataset.o);
+  try{localStorage.setItem('mb-answers',JSON.stringify(answers))}catch(e){}
+  const y=window.scrollY;const keep=page;render();mark(keep);window.scrollTo({top:y,behavior:'instant'});
+});
+const reset=()=>{render();window.scrollTo({top:0,behavior:'instant'})};
+$('#pick').addEventListener('change',e=>{cur=Number(e.target.value);reset()});
+$('#prev').addEventListener('click',()=>{if(cur<issues.length-1){cur++;reset()}});
+$('#next').addEventListener('click',()=>{if(cur>0){cur--;reset()}});
+try{answers=JSON.parse(localStorage.getItem('mb-answers')||'{}')||{}}catch(e){answers={}}
+page=pageFromHash();
+
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+let pw=null;try{pw=localStorage.getItem('mb-pw')}catch(e){}
+async function decrypt(obj,pass){
+  const km=await crypto.subtle.importKey('raw',new TextEncoder().encode(pass),'PBKDF2',false,['deriveKey']);
+  const key=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(obj.salt),iterations:obj.iter||250000,hash:'SHA-256'},km,{name:'AES-GCM',length:256},false,['decrypt']);
+  const pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(obj.iv)},key,b64(obj.ct));
+  return JSON.parse(new TextDecoder().decode(pt));
+}
+async function fetchIssue(date){const r=await fetch('data/'+date+'.json',{cache:'no-cache'});if(!r.ok)throw new Error('http');return decrypt(await r.json(),pw)}
+async function load(i){
+  const it=issues[i];if(!it||!it._pending||it._loading)return;it._loading=true;
+  try{const d=await fetchIssue(it.date);issues[i]=Object.assign({date:it.date},d);if(i===cur)render()}
+  catch(e){it._loading=false;it._error=true;if(i===cur)render()}
+}
+function gate(msg){
+  $('#issue').innerHTML=`<form class="gate" id="gate"><h2>Passwort</h2><p class="mut">${esc(msg||'Das Briefing ist verschlüsselt. Gib das Passwort einmal ein, danach merkt sich dieses Gerät es.')}</p><label for="pwi" class="mut">Passwort</label><input id="pwi" type="password" autocomplete="current-password" autocapitalize="off" spellcheck="false" required><button type="submit">Öffnen</button></form>`;
+  $('#status').textContent='Gesperrt';
+  $('#gate').addEventListener('submit',async e=>{e.preventDefault();pw=$('#pwi').value.trim();await start(true)});
+  setTimeout(()=>{const i=$('#pwi');if(i)i.focus()},50);
+}
+async function start(fresh){
+  if(!pw){gate();return}
+  $('#status').textContent='Lade Ausgaben …';
+  try{
+    const r=await fetch('data/index.json',{cache:'no-cache'});const idx=r.ok?await r.json():{dates:[]};
+    const dates=(idx.dates||[]).slice().sort().reverse();
+    if(!dates.length){issues=[];render();$('#status').textContent='Archiv leer';return}
+    const first=await fetchIssue(dates[0]).catch(()=>null);
+    if(!first){pw=null;try{localStorage.removeItem('mb-pw')}catch(e){}gate(fresh?'Das Passwort stimmt nicht. Bitte nochmals versuchen.':undefined);return}
+    try{localStorage.setItem('mb-pw',pw)}catch(e){}
+    issues=dates.map((d,i)=>i===0?Object.assign({date:d},first):{date:d,_pending:true});
+    cur=0;
+    $('#pick').innerHTML=issues.map((d,i)=>`<option value="${i}">${esc(fmtDate(d.date))}</option>`).join('');
+    $('#status').textContent=`${issues.length} Ausgabe${issues.length>1?'n':''} im Archiv`;
+    render();
+    const h=location.hash.slice(1);if(h&&h!=='titelseite')setTimeout(()=>go(h),50);
+  }catch(e){$('#status').textContent='Fehler beim Laden';}
+}
+start(false);
+}
+</script>
+</body>
+</html>
