@@ -17,3 +17,5 @@ git add data && git commit -m "Ausgabe JJJJ-MM-TT" && git push
 ```
 
 Die Ausgabe ist eine JSON-Datei mit den Feldern `date`, `front`, `today`, `bern_events`, `headline`, `overview`, `overview_teaser`, `top_articles`, `updates`, `economics`, `quiz`. In `front.summary` und `overview` werden Schlagwörter mit `**...**` fett markiert.
+
+- `tools/read.mjs`: entschlüsselt frühere Ausgaben (für Wiederholungsfragen und um Doppelungen zu vermeiden).
